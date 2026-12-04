@@ -708,7 +708,8 @@ func initClientsAndConfig(connectToCivoCluster func() error) (apiv1.Interface, *
 	return k8sClient, restConfig, nil
 }
 
-// findClusterByName attempts to get a cluster by listing and matching name
+// findClusterByName finds a cluster by name and fetches it by ID, because the
+// list endpoint returns an empty kubeconfig
 func findClusterByName(client *civogo.Client, name string) (*civogo.KubernetesCluster, error) {
 	list, err := client.ListKubernetesClusters()
 	if err != nil {
@@ -716,7 +717,7 @@ func findClusterByName(client *civogo.Client, name string) (*civogo.KubernetesCl
 	}
 	for _, c := range list.Items {
 		if c.Name == name {
-			return &c, nil
+			return client.GetKubernetesCluster(c.ID)
 		}
 	}
 	return nil, fmt.Errorf("no cluster found with name '%s'", name)

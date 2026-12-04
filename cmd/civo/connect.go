@@ -109,7 +109,15 @@ func connectToCluster(cmd *cobra.Command, args []string) error {
 	// Configure kubectl for the cluster
 	utils.InfoMessage("Configuring kubectl for the cluster...")
 	for i := 0; i < 3; i++ {
-		_, err = configureKubeConfig(targetCluster.KubeConfig)
+		// The list endpoint returns an empty kubeconfig, so fetch the cluster by ID
+		var cluster *civogo.KubernetesCluster
+		cluster, err = client.GetKubernetesCluster(targetCluster.ID)
+		if err == nil && cluster.KubeConfig == "" {
+			err = errors.New("kubeconfig is empty")
+		}
+		if err == nil {
+			_, err = configureKubeConfig(cluster.KubeConfig)
+		}
 		if err == nil {
 			break
 		}
